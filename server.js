@@ -439,10 +439,10 @@ function fairPnl(j,market,stake=1,commission=.045){const f=fairOdd(j,market);con
         ids=games.map(g=>Number(g.id)).filter(Number.isFinite);
         const hashIds=arr=>{let h=2166136261;for(const n of arr){h^=Number(n);h=Math.imul(h,16777619);}return (h>>>0).toString(36)+':'+arr.length+':'+(arr[0]||0)+':'+(arr[arr.length-1]||0)};
         for(const c of clean){
-          await ensureMetricCacheForIds(c.metrica_id,c.equipe,c.contexto,ids);
-          if(c.metrica_comparada_id)await ensureMetricCacheForIds(c.metrica_comparada_id,c.equipe,c.contexto,ids);
           const key=JSON.stringify({c,hash:hashIds(ids)});let output=incrementalFilterCache.get(key);
           if(!output){
+            await ensureMetricCacheForIds(c.metrica_id,c.equipe,c.contexto,ids);
+            if(c.metrica_comparada_id)await ensureMetricCacheForIds(c.metrica_comparada_id,c.equipe,c.contexto,ids);
             output=[];
             for(let off=0;off<ids.length;off+=1000){
               const batch=ids.slice(off,off+1000);
@@ -546,10 +546,10 @@ function fairPnl(j,market,stake=1,commission=.045){const f=fairOdd(j,market);con
       const total=ids.length,steps=[];
       const hashIds=arr=>{let h=2166136261;for(const n of arr){h^=Number(n);h=Math.imul(h,16777619);}return (h>>>0).toString(36)+':'+arr.length+':'+(arr[0]||0)+':'+(arr[arr.length-1]||0)};
       for(const c of clean){
-        await ensureMetricCacheForIds(c.metrica_id,c.equipe,c.contexto,ids);
-        if(c.metrica_comparada_id)await ensureMetricCacheForIds(c.metrica_comparada_id,c.equipe,c.contexto,ids);
         const input=ids, key=JSON.stringify({c,hash:hashIds(input)});let output=incrementalFilterCache.get(key);
         if(!output){
+          await ensureMetricCacheForIds(c.metrica_id,c.equipe,c.contexto,input);
+          if(c.metrica_comparada_id)await ensureMetricCacheForIds(c.metrica_comparada_id,c.equipe,c.contexto,input);
           output=[];
           for(let off=0;off<input.length;off+=1000){
             const batch=input.slice(off,off+1000);
