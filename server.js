@@ -437,6 +437,10 @@ function fairPnl(j,market,stake=1,commission=.045){const f=fairOdd(j,market);con
         let games=await getAll('jogos?select=id,CAMPEONATO&order=id.asc',1000,50000);
         if(champs.length){const allowed=new Set(champs);games=games.filter(g=>allowed.has(String(g.CAMPEONATO||'')));}
         ids=games.map(g=>Number(g.id)).filter(Number.isFinite);
+        for(const c of clean){
+          await ensureMetricCacheForIds(c.metrica_id,c.equipe,c.contexto,ids);
+          if(c.metrica_comparada_id)await ensureMetricCacheForIds(c.metrica_comparada_id,c.equipe,c.contexto,ids);
+        }
         const hashIds=arr=>{let h=2166136261;for(const n of arr){h^=Number(n);h=Math.imul(h,16777619);}return (h>>>0).toString(36)+':'+arr.length+':'+(arr[0]||0)+':'+(arr[arr.length-1]||0)};
         for(const c of clean){
           const key=JSON.stringify({c,hash:hashIds(ids)});let output=incrementalFilterCache.get(key);
@@ -519,6 +523,13 @@ function fairPnl(j,market,stake=1,commission=.045){const f=fairOdd(j,market);con
       if(lastError) throw lastError;
       return res.status(200).json(typeof result==='string'?JSON.parse(result):result);
     }
+    async function ensureMetricCacheForIds(metricId,team,ctx,gameIds){
+      const ids=Array.isArray(gameIds)?gameIds.map(Number).filter(Number.isFinite):[];
+      for(let off=0;off<ids.length;off+=500){
+        const batch=ids.slice(off,off+500);
+        await post('rpc/preencher_cache_metrica_filtro_ids_lote',{p_metrica_id:Number(metricId),p_equipe:String(team||'CASA'),p_contexto:String(ctx||'GERAL'),p_game_ids:batch},'POST');
+      }
+    }
     if(action==='filter_preview_counts' && req.method==='POST'){
       const conditions=Array.isArray(p.conditions)?p.conditions:[];
       if(!conditions.length) return res.status(200).json({total:0,combined:0,combined_percentage:0,conditions:[]});
@@ -535,6 +546,10 @@ function fairPnl(j,market,stake=1,commission=.045){const f=fairOdd(j,market);con
       if(champs.length){const allowed=new Set(champs);games=games.filter(g=>allowed.has(String(g.CAMPEONATO||'')));}
       let ids=games.map(g=>Number(g.id)).filter(Number.isFinite);
       const total=ids.length,steps=[];
+      for(const c of clean){
+        await ensureMetricCacheForIds(c.metrica_id,c.equipe,c.contexto,ids);
+        if(c.metrica_comparada_id)await ensureMetricCacheForIds(c.metrica_comparada_id,c.equipe,c.contexto,ids);
+      }
       const hashIds=arr=>{let h=2166136261;for(const n of arr){h^=Number(n);h=Math.imul(h,16777619);}return (h>>>0).toString(36)+':'+arr.length+':'+(arr[0]||0)+':'+(arr[arr.length-1]||0)};
       for(const c of clean){
         const input=ids, key=JSON.stringify({c,hash:hashIds(input)});let output=incrementalFilterCache.get(key);
