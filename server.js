@@ -540,13 +540,14 @@ function fairPnl(j,market,stake=1,commission=.045){const f=fairOdd(j,market);con
         const result=await post('rpc/contar_jogos_condicoes_rascunho',{p_condicoes:clean,p_logica:logic,p_campeonatos:champs},'POST');
         return res.status(200).json(typeof result==='string'?JSON.parse(result):result);
       }
-      let games=await getAll('jogos?select=id,CAMPEONATO&order=id.asc',1000,50000);
-      if(champs.length){const allowed=new Set(champs);games=games.filter(g=>allowed.has(String(g.CAMPEONATO||'')));}
-      let ids=games.map(g=>Number(g.id)).filter(Number.isFinite);
-      const total=ids.length,steps=[];
+      let games=[],ids=[];
+      if(Array.isArray(p.base_ids)){ids=p.base_ids.map(Number).filter(Number.isFinite);}
+      else {games=await getAll('jogos?select=id,CAMPEONATO&order=id.asc',1000,50000);if(champs.length){const allowed=new Set(champs);games=games.filter(g=>allowed.has(String(g.CAMPEONATO||'')));}ids=games.map(g=>Number(g.id)).filter(Number.isFinite);}
+      const baseIds=[...ids],total=ids.length,steps=[],stageIds=[];
       const hashIds=arr=>{let h=2166136261;for(const n of arr){h^=Number(n);h=Math.imul(h,16777619);}return (h>>>0).toString(36)+':'+arr.length+':'+(arr[0]||0)+':'+(arr[arr.length-1]||0)};
+      const suppliedStages=Array.isArray(p.cached_stage_ids)?p.cached_stage_ids:[];
       for(const c of clean){
-        const input=ids, key=JSON.stringify({c,hash:hashIds(input)});let output=incrementalFilterCache.get(key);
+        const input=ids, key=JSON.stringify({c,hash:hashIds(input)});let output=Array.isArray(suppliedStages[steps.length])?suppliedStages[steps.length].map(Number).filter(Number.isFinite):incrementalFilterCache.get(key);
         if(!output){
           await ensureMetricCacheForIds(c.metrica_id,c.equipe,c.contexto,input);
           if(c.metrica_comparada_id)await ensureMetricCacheForIds(c.metrica_comparada_id,c.equipe,c.contexto,input);
@@ -560,10 +561,10 @@ function fairPnl(j,market,stake=1,commission=.045){const f=fairOdd(j,market);con
           if(incrementalFilterCache.size>=500)incrementalFilterCache.delete(incrementalFilterCache.keys().next().value);
           incrementalFilterCache.set(key,output);
         }
-        ids=output;steps.push({index:c.index,passed:ids.length,total:input.length,percentage:input.length?Number((ids.length*100/input.length).toFixed(2)):0});
+        ids=output;stageIds.push([...ids]);steps.push({index:c.index,passed:ids.length,total:input.length,percentage:input.length?Number((ids.length*100/input.length).toFixed(2)):0});
       }
       const finalCount=ids.length;
-      return res.status(200).json({total,combined:finalCount,combined_percentage:total?Number((finalCount*100/total).toFixed(2)):0,conditions:steps});
+      return res.status(200).json({total,combined:finalCount,combined_percentage:total?Number((finalCount*100/total).toFixed(2)):0,conditions:steps,base_ids:baseIds,stage_ids:stageIds});
     }
     if(action==='filters'){
       const [f,n,c]=await Promise.all([get('filtros?select=*&order=id.asc&limit=500'),get('filtro_nos?select=*&order=id.asc&limit=2000'),get('filtro_condicoes?select=*&order=id.asc&limit=4000')]);
