@@ -437,12 +437,10 @@ function fairPnl(j,market,stake=1,commission=.045){const f=fairOdd(j,market);con
         let games=await getAll('jogos?select=id,CAMPEONATO&order=id.asc',1000,50000);
         if(champs.length){const allowed=new Set(champs);games=games.filter(g=>allowed.has(String(g.CAMPEONATO||'')));}
         ids=games.map(g=>Number(g.id)).filter(Number.isFinite);
+        const hashIds=arr=>{let h=2166136261;for(const n of arr){h^=Number(n);h=Math.imul(h,16777619);}return (h>>>0).toString(36)+':'+arr.length+':'+(arr[0]||0)+':'+(arr[arr.length-1]||0)};
         for(const c of clean){
           await ensureMetricCacheForIds(c.metrica_id,c.equipe,c.contexto,ids);
           if(c.metrica_comparada_id)await ensureMetricCacheForIds(c.metrica_comparada_id,c.equipe,c.contexto,ids);
-        }
-        const hashIds=arr=>{let h=2166136261;for(const n of arr){h^=Number(n);h=Math.imul(h,16777619);}return (h>>>0).toString(36)+':'+arr.length+':'+(arr[0]||0)+':'+(arr[arr.length-1]||0)};
-        for(const c of clean){
           const key=JSON.stringify({c,hash:hashIds(ids)});let output=incrementalFilterCache.get(key);
           if(!output){
             output=[];
@@ -546,12 +544,10 @@ function fairPnl(j,market,stake=1,commission=.045){const f=fairOdd(j,market);con
       if(champs.length){const allowed=new Set(champs);games=games.filter(g=>allowed.has(String(g.CAMPEONATO||'')));}
       let ids=games.map(g=>Number(g.id)).filter(Number.isFinite);
       const total=ids.length,steps=[];
+      const hashIds=arr=>{let h=2166136261;for(const n of arr){h^=Number(n);h=Math.imul(h,16777619);}return (h>>>0).toString(36)+':'+arr.length+':'+(arr[0]||0)+':'+(arr[arr.length-1]||0)};
       for(const c of clean){
         await ensureMetricCacheForIds(c.metrica_id,c.equipe,c.contexto,ids);
         if(c.metrica_comparada_id)await ensureMetricCacheForIds(c.metrica_comparada_id,c.equipe,c.contexto,ids);
-      }
-      const hashIds=arr=>{let h=2166136261;for(const n of arr){h^=Number(n);h=Math.imul(h,16777619);}return (h>>>0).toString(36)+':'+arr.length+':'+(arr[0]||0)+':'+(arr[arr.length-1]||0)};
-      for(const c of clean){
         const input=ids, key=JSON.stringify({c,hash:hashIds(input)});let output=incrementalFilterCache.get(key);
         if(!output){
           output=[];
