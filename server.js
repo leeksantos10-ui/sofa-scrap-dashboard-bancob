@@ -560,7 +560,9 @@ function fairPnl(j,market,stake=1,commission=.045){const f=fairOdd(j,market);con
         if(output)output=[...output];else output=incrementalFilterCache.get(incrementalKey);
         const cacheHit=Array.isArray(output);
         reusedStages.push(cacheHit);
-        if(!cacheHit){\n          if(!cacheCompleteMetricIds.has(Number(c.metrica_id)))await ensureMetricCacheForIds(c.metrica_id,c.equipe,c.contexto,input);\n          if(c.metrica_comparada_id&&!cacheCompleteMetricIds.has(Number(c.metrica_comparada_id)))await ensureMetricCacheForIds(c.metrica_comparada_id,c.equipe,c.contexto,input);
+        if(!cacheHit){
+          if(!cacheCompleteMetricIds.has(Number(c.metrica_id)))await ensureMetricCacheForIds(c.metrica_id,c.equipe,c.contexto,input);
+          if(c.metrica_comparada_id&&!cacheCompleteMetricIds.has(Number(c.metrica_comparada_id)))await ensureMetricCacheForIds(c.metrica_comparada_id,c.equipe,c.contexto,input);
           output=[];
           for(let off=0;off<input.length;off+=1000){
             const batch=input.slice(off,off+1000);
