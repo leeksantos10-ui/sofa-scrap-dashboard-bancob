@@ -1116,7 +1116,7 @@ const server=http.createServer(async (req,res)=>{
       if(!base||!secret) return sendStatic(res,500,'application/json; charset=utf-8',JSON.stringify({ok:false,stage:'configuration',urlConfigured:Boolean(base),keyConfigured:Boolean(secret),message:'Variáveis de conexão do Supabase ausentes no Render.'}));
       try {
         const headers=secret.startsWith('sb_secret_')?{apikey:secret}:{apikey:secret,Authorization:`Bearer ${secret}`};
-        const r=await fetch(`${base.replace(/\\/$/,'')}/rest/v1/jogos?select=id&limit=1`,{headers,cache:'no-store',signal:AbortSignal.timeout(12000)});
+        const r=await fetch(`${(base.endsWith('/')?base.slice(0,-1):base)}/rest/v1/jogos?select=id&limit=1`,{headers,cache:'no-store',signal:AbortSignal.timeout(12000)});
         if(!r.ok){const err=(await r.text()).slice(0,350);return sendStatic(res,r.status,'application/json; charset=utf-8',JSON.stringify({ok:false,stage:'supabase_query',httpStatus:r.status,error:err}));}
         const rows=await r.json();return sendStatic(res,200,'application/json; charset=utf-8',JSON.stringify({ok:true,stage:'connected',urlConfigured:true,keyConfigured:true,table:'jogos',hasRows:Array.isArray(rows)&&rows.length>0}));
       }catch(e){return sendStatic(res,502,'application/json; charset=utf-8',JSON.stringify({ok:false,stage:'network',message:e.message||String(e)}));}
