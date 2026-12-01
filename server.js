@@ -42,14 +42,23 @@ function fairPnl(j,market,stake=1,commission=.045){const f=fairOdd(j,market);con
     const headers = secret.startsWith('sb_secret_') ? {apikey: secret} : {apikey: secret, Authorization:`Bearer ${secret}`};
     const get = async (path) => { const r=await fetch(`${base}/rest/v1/${path}`,{headers,cache:'no-store'}); const d=await r.json(); if(!r.ok) throw new Error(JSON.stringify(d)); return d; };
     const getAll = async (path, pageSize=1000, maxRows=50000) => {
-      const clean=String(path).replace(/([?&])limit=\d+/i,'$1').replace(/[?&]$/,'');
+      const clean=String(path).replace(/([?&])limit=\\d+/i,'$1').replace(/[?&]$/,'');
+      const sep=clean.includes('?')?'&':'?';
+      const offsets=[];
+      for(let offset=0;offset<maxRows;offset+=pageSize) offsets.push(offset);
       const out=[];
-      for(let offset=0; out.length<maxRows; offset+=pageSize){
-        const sep=clean.includes('?')?'&':'?';
-        const page=await get(`${clean}${sep}limit=${pageSize}&offset=${offset}`);
-        if(!Array.isArray(page)||!page.length) break;
-        out.push(...page);
-        if(page.length<pageSize) break;
+      // Páginas em lotes paralelos para reduzir o tempo de inicialização.
+      const concurrency=8;
+      for(let i=0;i<offsets.length;i+=concurrency){
+        const batch=offsets.slice(i,i+concurrency);
+        const pages=await Promise.all(batch.map(offset=>get(clean+sep+'limit='+pageSize+'&offset='+offset)));
+        let stop=false;
+        for(const page of pages){
+          if(!Array.isArray(page)||!page.length){stop=true;break;}
+          out.push(...page);
+          if(page.length<pageSize){stop=true;break;}
+        }
+        if(stop) break;
       }
       return out.slice(0,maxRows);
     };
