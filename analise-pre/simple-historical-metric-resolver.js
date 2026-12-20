@@ -143,8 +143,8 @@ export function createSimpleHistoricalMetricResolver({ getMetricConfig, fetchHis
       const homeField = fieldForSide('home');
       const awayField = fieldForSide('away');
       const [homeRows, awayRows] = await Promise.all([
-        fetchHistory({team, context:'CASA', beforeDate:date, field:homeField, limit:windowSize, select:['DATA','CONFRONTO',homeField], readOnly:true}),
-        fetchHistory({team, context:'FORA', beforeDate:date, field:awayField, limit:windowSize, select:['DATA','CONFRONTO',awayField], readOnly:true})
+        trackedFetchHistory({team, context:'CASA', beforeDate:date, field:homeField, limit:windowSize, select:['DATA','CONFRONTO',homeField], readOnly:true}),
+        trackedFetchHistory({team, context:'FORA', beforeDate:date, field:awayField, limit:windowSize, select:['DATA','CONFRONTO',awayField], readOnly:true})
       ]);
       if (!Array.isArray(homeRows) || !Array.isArray(awayRows)) throw new Error('Fonte histórica retornou resposta inválida.');
       const combined = [
