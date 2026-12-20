@@ -101,9 +101,10 @@ export function createPreAnalysisApi({ store, request, evaluateFilter }) {
       const imported = game.dados_importados && typeof game.dados_importados === 'object' ? game.dados_importados : {};
       const cached = imported._pre_analysis_evaluations && imported._pre_analysis_evaluations[String(fid)];
       if (cached && cached.filterSignature === filterSignature && typeof cached.passed === 'boolean' && Array.isArray(cached.reasons)) {
-        return { gameId: Number(gameId), filterId: fid, passed: cached.passed, reasons: cached.reasons, persisted: true, cached: true, savedAt: cached.savedAt };
+        return { gameId: Number(gameId), filterId: fid, passed: cached.passed, reasons: cached.reasons, metricDetails:cached.metricDetails||[], persisted: true, cached: true, savedAt: cached.savedAt };
       }
       // Se a configuração do filtro mudou, recalcula; se não mudou, usa o resultado persistido.
+      if(typeof evaluateFilter.resetDetails==='function') evaluateFilter.resetDetails();
       const result = await evaluateFilter({ game, filter, readOnlyRequest: request });
       if (!result || typeof result.passed !== 'boolean' || !Array.isArray(result.reasons)) {
         throw new Error('O avaliador retornou um resultado inválido; jogo mantido como pendente.');
@@ -111,7 +112,7 @@ export function createPreAnalysisApi({ store, request, evaluateFilter }) {
       // Guarda apenas o resultado da Análise Pré dentro do JSON já existente da tabela temporária.
       // Os dados importados originais são preservados; a tabela definitiva jogos nunca é escrita.
       await store.saveEvaluation(game, fid, { ...result, filterSignature });
-      return { gameId: Number(gameId), filterId: fid, passed: result.passed, reasons: result.reasons, persisted: true };
+      return { gameId: Number(gameId), filterId: fid, passed: result.passed, reasons: result.reasons, metricDetails:result.metricDetails||[], persisted: true };
     }
   });
 }

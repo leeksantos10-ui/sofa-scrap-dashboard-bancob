@@ -34,6 +34,8 @@ export function createSimpleHistoricalMetricResolver({ getMetricConfig, fetchHis
   if (typeof getMetricConfig !== 'function' || typeof fetchHistory !== 'function') {
     throw new TypeError('Configuração de métrica e fonte histórica somente leitura são obrigatórias.');
   }
+  const historyDetails=[];
+  const trackedFetchHistory=async params=>{const rows=await fetchHistory(params);historyDetails.push({team:params.team,context:params.context,beforeDate:params.beforeDate,field:params.field,window:params.limit,rows:Array.isArray(rows)?rows.map(row=>({data:row.DATA??row.data,confronto:row.CONFRONTO??row.confronto,valor:row[params.field]??row[params.field.toLowerCase()],golsCasa:row.GOLS_CASA_FT,golsVisitante:row.GOLS_VISITANTE_FT})):[]});return rows;};
   async function resolveHistoricalIndicator(config, game, context, windowSize, minimum) {
     const formula = config.formula || {};
     const indicator = String(formula.indicador || '').toUpperCase();
@@ -46,7 +48,7 @@ export function createSimpleHistoricalMetricResolver({ getMetricConfig, fetchHis
     const team = target === 'VISITANTE' ? teams.away : teams.home;
     const fetchSide = async side => {
       const field = side === 'home' ? 'GOLS_CASA_FT' : 'GOLS_VISITANTE_FT';
-      return fetchHistory({team, context: side === 'home' ? 'CASA' : 'FORA', beforeDate: date, field, limit: windowSize, select: ['DATA','CONFRONTO','GOLS_CASA_FT','GOLS_VISITANTE_FT'], readOnly: true});
+      return trackedFetchHistory({team, context: side === 'home' ? 'CASA' : 'FORA', beforeDate: date, field, limit: windowSize, select: ['DATA','CONFRONTO','GOLS_CASA_FT','GOLS_VISITANTE_FT'], readOnly: true});
     };
     const [homeRows, awayRows] = await Promise.all([context==='FORA'?Promise.resolve([]):fetchSide('home'),context==='CASA'?Promise.resolve([]):fetchSide('away')]);
     if (!Array.isArray(homeRows) || !Array.isArray(awayRows)) throw new Error('Fonte histórica retornou resposta inválida.');
@@ -141,8 +143,8 @@ export function createSimpleHistoricalMetricResolver({ getMetricConfig, fetchHis
       const homeField = fieldForSide('home');
       const awayField = fieldForSide('away');
       const [homeRows, awayRows] = await Promise.all([
-        fetchHistory({team, context:'CASA', beforeDate:date, field:homeField, limit:windowSize, select:['DATA','CONFRONTO',homeField], readOnly:true}),
-        fetchHistory({team, context:'FORA', beforeDate:date, field:awayField, limit:windowSize, select:['DATA','CONFRONTO',awayField], readOnly:true})
+        trackedFetchHistory({team, context:'CASA', beforeDate:date, field:homeField, limit:windowSize, select:['DATA','CONFRONTO',homeField], readOnly:true}),
+        trackedFetchHistory({team, context:'FORA', beforeDate:date, field:awayField, limit:windowSize, select:['DATA','CONFRONTO',awayField], readOnly:true})
       ]);
       if (!Array.isArray(homeRows) || !Array.isArray(awayRows)) throw new Error('Fonte histórica retornou resposta inválida.');
       const combined = [
@@ -158,7 +160,7 @@ export function createSimpleHistoricalMetricResolver({ getMetricConfig, fetchHis
       values=combined.map(({row,metricField})=>Number(row[metricField]??row[metricField.toLowerCase()]));
     } else {
       const historicalField = context === 'CASA' ? fieldForSide('home') : fieldForSide('away');
-      const rows = await fetchHistory({team, context, beforeDate:date, field:historicalField, limit:windowSize, select:['DATA','CONFRONTO',historicalField], readOnly:true});
+      const rows = await trackedFetchHistory({team, context, beforeDate:date, field:historicalField, limit:windowSize, select:['DATA','CONFRONTO',historicalField], readOnly:true});
       if (!Array.isArray(rows)) throw new Error('Fonte histórica retornou resposta inválida.');
       const eligible = rows.filter(row=>{
         const rowDate=String(row.DATA??row.data??'').slice(0,10);
@@ -176,5 +178,8 @@ export function createSimpleHistoricalMetricResolver({ getMetricConfig, fetchHis
     const variance = values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / values.length;
     return Math.sqrt(variance) / Math.abs(mean) * 100;
   }
-  return ({ metricId, game }) => resolveOne(metricId, game);
+  const resolve=({ metricId, game }) => resolveOne(metricId, game);
+  resolve.resetDetails=()=>{historyDetails.length=0};
+  resolve.getDetails=()=>historyDetails;
+  return resolve;
 }
