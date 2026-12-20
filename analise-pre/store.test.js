@@ -40,3 +40,20 @@ test('converte rodada numérica e ignora rótulo incompatível com coluna intege
  assert.equal(payload[0].rodada,12);
  assert.equal(payload[1].rodada,null);
 });
+
+test('avaliações ficam persistidas por filtro e incluem versão reconhecida pela tela',async()=>{
+ const rows=[{id:7,dados_importados:{origem:'importacao',_pre_analysis_evaluations:{'2':{filterId:2,passed:false,reasons:['antiga']}}}}];
+ const writes=[];
+ const store=createPreAnalysisStore({request:async(path,options={})=>{
+  if(path.startsWith('pre_analysis_games?select=id,dados_importados')) return {ok:true,data:rows};
+  if(options.method==='PATCH'){writes.push(options.body);rows[0].dados_importados=options.body.dados_importados;return {ok:true,data:[]};}
+  throw new Error('Chamada inesperada: '+path);
+ }});
+ await store.saveEvaluation({id:7},3,{passed:true,reasons:['atende'],filterSignature:'assinatura'});
+ const saved=rows[0].dados_importados._pre_analysis_evaluations;
+ assert.equal(saved['2'].passed,false);
+ assert.equal(saved['3'].passed,true);
+ assert.equal(saved['3'].evaluationVersion,'championship-guard-v1');
+ assert.equal(rows[0].dados_importados.origem,'importacao');
+ assert.equal(writes.length,1);
+});
