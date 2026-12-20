@@ -100,7 +100,7 @@ export function createPreAnalysisApi({ store, request, evaluateFilter }) {
       });
       const imported = game.dados_importados && typeof game.dados_importados === 'object' ? game.dados_importados : {};
       const cached = imported._pre_analysis_evaluations && imported._pre_analysis_evaluations[String(fid)];
-      if (cached && cached.filterSignature === filterSignature && typeof cached.passed === 'boolean' && Array.isArray(cached.reasons)) {
+      if (cached && cached.filterSignature === filterSignature && typeof cached.passed === 'boolean' && Array.isArray(cached.reasons) && Array.isArray(cached.metricDetails) && cached.metricDetails.length > 0) {
         return { gameId: Number(gameId), filterId: fid, passed: cached.passed, reasons: cached.reasons, metricDetails:cached.metricDetails||[], persisted: true, cached: true, savedAt: cached.savedAt };
       }
       // Se a configuração do filtro mudou, recalcula; se não mudou, usa o resultado persistido.
