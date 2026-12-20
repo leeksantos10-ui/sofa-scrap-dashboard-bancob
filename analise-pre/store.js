@@ -104,7 +104,7 @@ export function createPreAnalysisStore({request}) {
       if(!Array.isArray(latest)||!latest.length) throw new Error('A partida temporária não foi encontrada para salvar a avaliação.');
       const imported=latest[0].dados_importados&&typeof latest[0].dados_importados==='object'&&!Array.isArray(latest[0].dados_importados)?latest[0].dados_importados:{};
       const previous=imported._pre_analysis_evaluations&&typeof imported._pre_analysis_evaluations==='object'?imported._pre_analysis_evaluations:{};
-      const evaluations={...previous,[String(fid)]:{filterId:fid,passed:result.passed,evaluatable:result.evaluatable!==false,evaluationVersion:result.evaluationVersion||'championship-guard-v1',filterSignature:result.filterSignature||null,reasons:result.reasons,savedAt:new Date().toISOString()}};
+      const evaluations={...previous,[String(fid)]:{filterId:fid,passed:result.passed,evaluatable:result.evaluatable!==false,evaluationVersion:result.evaluationVersion||'championship-guard-v1',filterSignature:result.filterSignature||null,reasons:result.reasons,metricDetails:Array.isArray(result.metricDetails)?result.metricDetails:[],savedAt:new Date().toISOString()}};
       await call(TABLE+'?id=eq.'+encodeURIComponent(id),{method:'PATCH',body:{dados_importados:{...imported,_pre_analysis_evaluations:evaluations}},prefer:'return=minimal'});
       return {persisted:true};
     },
