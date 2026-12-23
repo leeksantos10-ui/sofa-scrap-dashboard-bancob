@@ -192,8 +192,10 @@ function fairPnl(j,market,stake=1,commission=.045){const f=fairOdd(j,market);con
       if(!conds.length)return {enabled:false,stakes:new Map()};
       const score=new Map(games.map(g=>[Number(g.id),0]));
       for(const c of conds){
-        const metric=await get(`metricas_config?id=eq.${Number(c.metrica_id)}&select=id,equipe&limit=1`);
-        const condition={index:0,metrica_id:Number(c.metrica_id),operador:String(c.operador||'>'),valor:c.valor===null?null:Number(c.valor),metrica_comparada_id:c.metrica_comparada_id?Number(c.metrica_comparada_id):null,contexto:String(c.contexto||'GERAL'),equipe:String(c.equipe||metric?.[0]?.equipe||'')};
+        const metric=await get(`metricas_config?id=eq.${Number(c.metrica_id)}&select=id,equipe,contexto&limit=1`);
+        const metricContext=String(metric?.[0]?.contexto||c.contexto||'GERAL').toUpperCase();
+        const metricTeam=String(c.equipe||metric?.[0]?.equipe||(metricContext==='FORA'?'VISITANTE':'CASA'));
+        const condition={index:0,metrica_id:Number(c.metrica_id),operador:String(c.operador||'>'),valor:c.valor===null?null:Number(c.valor),metrica_comparada_id:c.metrica_comparada_id?Number(c.metrica_comparada_id):null,contexto:metricContext,equipe:metricTeam};
         const raw=await post('rpc/jogos_condicoes_rascunho_ids_json',{p_condicoes:[condition],p_logica:'E',p_campeonatos:[]},'POST');
         const matches=Array.isArray(raw)?raw:(typeof raw==='string'?JSON.parse(raw):[]);
         for(const x of matches){const id=Number(x.jogo_id??x.id);if(score.has(id))score.set(id,score.get(id)+Number(c.peso_stake||0));}
@@ -523,9 +525,12 @@ function fairPnl(j,market,stake=1,commission=.045){const f=fairOdd(j,market);con
     }
     async function ensureMetricCacheForIds(metricId,team,ctx,gameIds){
       const ids=Array.isArray(gameIds)?gameIds.map(Number).filter(Number.isFinite):[];
+      const resolvedContext=String(ctx||'GERAL').toUpperCase();
+      const teamRaw=String(team||'').toUpperCase();
+      const resolvedTeam=teamRaw?(['VISITANTE','FORA','AWAY'].includes(teamRaw)?'VISITANTE':'CASA'):(resolvedContext==='FORA'?'VISITANTE':'CASA');
       for(let off=0;off<ids.length;off+=500){
         const batch=ids.slice(off,off+500);
-        await post('rpc/preencher_cache_metrica_filtro_ids_lote',{p_metrica_id:Number(metricId),p_equipe:String(team||'CASA'),p_contexto:String(ctx||'GERAL'),p_game_ids:batch},'POST');
+        await post('rpc/preencher_cache_metrica_filtro_ids_lote',{p_metrica_id:Number(metricId),p_equipe:resolvedTeam,p_contexto:resolvedContext,p_game_ids:batch},'POST');
       }
     }
     if(action==='filter_preview_counts' && req.method==='POST'){
