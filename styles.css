@@ -39,3 +39,5 @@
 .condition .applyCondition{background:#54df87!important;color:#04130b!important;border:0!important;border-radius:10px!important;padding:12px 20px!important;font-weight:800!important;cursor:pointer!important;}
 .condition .applyCondition:hover{filter:brightness(1.05);}
 .condition .applyCondition:disabled{opacity:.65;cursor:wait;}
+
+.pickerActions{display:flex;gap:6px;padding:4px 2px 8px;border-bottom:1px solid #20344d;margin-bottom:4px}.pickerActions button{flex:1;border:1px solid #29405a;background:#14263a;color:#cfe0ef;border-radius:6px;padding:6px 5px;font-size:10px;cursor:pointer}.pickerActions button:hover{border-color:#55df89;color:#fff}.pickerActions button:disabled{opacity:.5;cursor:not-allowed}
