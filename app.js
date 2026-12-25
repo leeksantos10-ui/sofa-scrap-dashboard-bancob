@@ -61,6 +61,11 @@ function emptyRow(cols,msg){return `<tr><td colspan="${cols}" class="muted">${es
 async function api(path,opts={}){const r=await fetch(path,{cache:'no-store',...opts});let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.error||d.detail||JSON.stringify(d));return d}
 function champPickerValues(id){const box=$(id);if(!box)return[];const all=box.querySelector('input[data-all="1"]');if(all?.checked)return[];return [...box.querySelectorAll('input[data-champ="1"]:checked')].map(x=>x.value).filter(Boolean)}
 function dashboardExcludedChampionships(){const box=$('#dashChampPicker');if(!box||box.classList.contains('disabled'))return[];return [...box.querySelectorAll('input[data-champ="1"]:not(:checked)')].map(x=>x.value).filter(Boolean)}
+function bindDashboardChampActions(){
+ const box=$('#dashChampPicker');
+ $('#dashChampSelectAll')?.addEventListener('click',()=>{if(box?.classList.contains('disabled'))return;box?.querySelectorAll('input[data-champ="1"]').forEach(x=>{x.checked=true});updateDashboardChampSummary()});
+ $('#dashChampSelectNone')?.addEventListener('click',()=>{if(box?.classList.contains('disabled'))return;box?.querySelectorAll('input[data-champ="1"]').forEach(x=>{x.checked=false});updateDashboardChampSummary()});
+}
 function renderDashboardChampPicker(vals=[]){
  const box=$('#dashChampPicker');if(!box)return;
  box.innerHTML=`<button type="button" class="pickerTrigger"><span class="pickerSummary">Todos os campeonatos</span><span class="pickerChevron">▾</span></button><div class="pickerMenu"><div class="pickerActions"><button type="button" data-champ-action="all">Marcar todos</button><button type="button" data-champ-action="none">Desmarcar todos</button></div><div class="pickerItems">${(vals||[]).map(v=>`<label><input type="checkbox" data-champ="1" value="${esc(v)}" checked> <span>${esc(v)}</span></label>`).join('')}</div></div>`;
@@ -69,7 +74,7 @@ function renderDashboardChampPicker(vals=[]){
  box.querySelector('[data-champ-action="all"]')?.addEventListener('click',()=>{box.querySelectorAll('input[data-champ="1"]').forEach(x=>x.checked=true);updateDashboardChampSummary()});
  box.querySelector('[data-champ-action="none"]')?.addEventListener('click',()=>{box.querySelectorAll('input[data-champ="1"]').forEach(x=>x.checked=false);updateDashboardChampSummary()});
  box.querySelectorAll('input[data-champ="1"]').forEach(x=>x.addEventListener('change',updateDashboardChampSummary));
- updateDashboardChampSummary();
+ updateDashboardChampSummary();bindDashboardChampActions();
 }
 function updateDashboardChampSummary(){
  const box=$('#dashChampPicker');if(!box)return;
