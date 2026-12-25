@@ -44,3 +44,10 @@
 
 .dashChampActions{display:flex;gap:6px;margin-top:6px}.dashChampActions button{flex:1;padding:6px 8px;font-size:11px;min-height:30px}.dashChampActions button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:760px){.dashChampActions{gap:8px}.dashChampActions button{font-size:12px;padding:8px}}
+
+.dashChampControl{display:flex;flex-direction:column;gap:5px;min-width:0}
+.dashChampControlLabel{font-size:11px;color:var(--muted,#91a4ba)}
+.dashChampControl .dashChampActions{display:flex;gap:6px;margin:0;position:relative;z-index:30}
+.dashChampControl .dashChampActions button{flex:1;min-width:0;padding:6px 7px;font-size:10px;white-space:nowrap}
+.dashChampControl .champPicker{position:relative;z-index:20}
+.dashChampControl .pickerMenu{z-index:40}
