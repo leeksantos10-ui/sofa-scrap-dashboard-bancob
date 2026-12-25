@@ -86,14 +86,14 @@ function setDashboardChampPickerExcluded(values=[],disabled=false){
  const box=$('#dashChampPicker');if(!box)return;const excluded=new Set((values||[]).map(String));
  box.querySelectorAll('input[data-champ="1"]').forEach(x=>{x.checked=!excluded.has(String(x.value));x.disabled=disabled});
  box.classList.toggle('disabled',disabled);const trigger=box.querySelector('.pickerTrigger');if(trigger)trigger.disabled=disabled;
- box.querySelectorAll('[data-champ-action]').forEach(x=>x.disabled=disabled);
+ box.querySelectorAll('[data-champ-action]').forEach(x=>x.disabled=disabled);$('#dashChampSelectAll')?.toggleAttribute('disabled',disabled);$('#dashChampSelectNone')?.toggleAttribute('disabled',disabled);
  updateDashboardChampSummary();if(disabled)box.querySelector('.pickerMenu')?.classList.remove('open');
 }
 function setDashboardChampPickerLocked(selected=[]){
  const box=$('#dashChampPicker');if(!box)return;const allowed=new Set((selected||[]).map(String));
  box.querySelectorAll('input[data-champ="1"]').forEach(x=>{x.checked=allowed.has(String(x.value));x.disabled=true});
  box.classList.add('disabled');const trigger=box.querySelector('.pickerTrigger');if(trigger)trigger.disabled=true;
- box.querySelectorAll('[data-champ-action]').forEach(x=>x.disabled=true);
+ box.querySelectorAll('[data-champ-action]').forEach(x=>x.disabled=true);$('#dashChampSelectAll')?.setAttribute('disabled','');$('#dashChampSelectNone')?.setAttribute('disabled','');
  const label=box.querySelector('.pickerSummary');if(label)label.textContent=allowed.size?`${allowed.size} campeonato(s) definidos pelo filtro`:'Todos os campeonatos definidos pelo filtro';
  box.querySelector('.pickerMenu')?.classList.remove('open');
 }
