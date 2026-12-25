@@ -41,3 +41,6 @@
 .condition .applyCondition:disabled{opacity:.65;cursor:wait;}
 
 .pickerActions{display:flex;gap:6px;padding:4px 2px 8px;border-bottom:1px solid #20344d;margin-bottom:4px}.pickerActions button{flex:1;border:1px solid #29405a;background:#14263a;color:#cfe0ef;border-radius:6px;padding:6px 5px;font-size:10px;cursor:pointer}.pickerActions button:hover{border-color:#55df89;color:#fff}.pickerActions button:disabled{opacity:.5;cursor:not-allowed}
+
+.dashChampActions{display:flex;gap:6px;margin-top:6px}.dashChampActions button{flex:1;padding:6px 8px;font-size:11px;min-height:30px}.dashChampActions button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:760px){.dashChampActions{gap:8px}.dashChampActions button{font-size:12px;padding:8px}}
