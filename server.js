@@ -970,6 +970,8 @@ if(action==='inspect_import' && req.method==='POST'){
     const pnlRef=String(p.pnl_ref||'365').toUpperCase()==='JUSTA'?'JUSTA':'365';
     let campeonatosSelecionados=[];
     try{ const raw=p.campeonatos; if(raw){ const arr=JSON.parse(String(raw)); if(Array.isArray(arr)) campeonatosSelecionados=[...new Set(arr.map(x=>String(x||'').trim()).filter(Boolean))]; } }catch{}
+    let campeonatosExcluidos=[];
+    try{ const raw=p.campeonatos_excluir; if(raw){ const arr=JSON.parse(String(raw)); if(Array.isArray(arr)) campeonatosExcluidos=[...new Set(arr.map(x=>String(x||'').trim()).filter(Boolean))]; } }catch{}
     const select=['"id"','"DATA"','"CONFRONTO"','"CAMPEONATO"','"TEMPORADA"','"GOLS_CASA_FT"','"GOLS_VISITANTE_FT"',
       '"ODD_1X2_CASA"','"ODD_1X2_EMPATE"','"ODD_1X2_VISITANTE"','"ODD_DC_1X"','"ODD_DC_12"','"ODD_DC_X2"',
       '"ODD_DNB_CASA"','"ODD_DNB_VISITANTE"','"ODD_BTTS_SIM"','"ODD_BTTS_NAO"',
@@ -987,6 +989,7 @@ if(action==='inspect_import' && req.method==='POST'){
     if(campeonato&&!/^todos$/i.test(campeonato) && !campeonatosSelecionados.length)path+=`&%22CAMPEONATO%22=eq.${encodeURIComponent(campeonato)}`;
     let data=await getAll(path,1000,50000);
     if(campeonatosSelecionados.length){ const allowed=new Set(campeonatosSelecionados); data=data.filter(j=>allowed.has(String(j.CAMPEONATO||''))); }
+    if(campeonatosExcluidos.length){ const excluded=new Set(campeonatosExcluidos); data=data.filter(j=>!excluded.has(String(j.CAMPEONATO||''))); }
     const rawDashboardGames=data.length;
     const filtroId=Number(p.filtro_id||0);
     let selectedFilter=null;
