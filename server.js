@@ -40,16 +40,41 @@ function fairPnl(j,market,stake=1,commission=.045){const f=fairOdd(j,market);con
     const p = {...(req.query || {}), ...body};
     const action = String(p.action || req.query?.action || 'dashboard');
     const headers = secret.startsWith('sb_secret_') ? {apikey: secret} : {apikey: secret, Authorization:`Bearer ${secret}`};
-    const get = async (path) => { const r=await fetch(`${base}/rest/v1/${path}`,{headers,cache:'no-store'}); const d=await r.json(); if(!r.ok) throw new Error(JSON.stringify(d)); return d; };
+    const get = async (path) => {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 45000);
+      try {
+        const r=await fetch(`${base}/rest/v1/${path}`,{headers,cache:'no-store',signal:controller.signal});
+        const raw=await r.text();
+        let d; try{d=raw?JSON.parse(raw):[]}catch{d={raw}}
+        if(!r.ok) throw new Error(JSON.stringify(d));
+        return d;
+      } catch(e) {
+        if(e?.name==='AbortError') throw new Error('Tempo limite de 45 segundos excedido ao consultar o Supabase: '+path);
+        throw e;
+      } finally {
+        clearTimeout(timeout);
+      }
+    };
+    // Pagina em grupos pequenos para evitar dezenas de viagens sequenciais
+    // ao Supabase durante a inicialização e o carregamento do Dashboard.
+    // Mantém a ordem original dos offsets e interrompe no primeiro lote parcial.
     const getAll = async (path, pageSize=1000, maxRows=50000) => {
       const clean=String(path).replace(/([?&])limit=\d+/i,'$1').replace(/[?&]$/,'');
       const out=[];
-      for(let offset=0; out.length<maxRows; offset+=pageSize){
-        const sep=clean.includes('?')?'&':'?';
-        const page=await get(`${clean}${sep}limit=${pageSize}&offset=${offset}`);
-        if(!Array.isArray(page)||!page.length) break;
-        out.push(...page);
-        if(page.length<pageSize) break;
+      for(let baseOffset=0;out.length<maxRows;baseOffset+=pageSize*5){
+        const offsets=Array.from({length:5},(_,i)=>baseOffset+i*pageSize).filter(offset=>offset<maxRows);
+        const pages=await Promise.all(offsets.map(offset=>{
+          const sep=clean.includes('?')?'&':'?';
+          return get(`${clean}${sep}limit=${pageSize}&offset=${offset}`);
+        }));
+        let finished=false;
+        for(const page of pages){
+          if(!Array.isArray(page)||!page.length){finished=true;break;}
+          out.push(...page);
+          if(page.length<pageSize||out.length>=maxRows){finished=true;break;}
+        }
+        if(finished)break;
       }
       return out.slice(0,maxRows);
     };
