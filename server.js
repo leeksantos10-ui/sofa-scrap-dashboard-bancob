@@ -122,7 +122,7 @@ function fairPnl(j,market,stake=1,commission=.045){const f=fairOdd(j,market);con
         lotSets.push(new Set(ids));
       }
       return (games||[]).filter(game=>{
-        const pair=String(game.CONFRONTO||'').split(/\\s+[x×]\\s+/i).map(x=>x.trim()),home=pair[0]||'',away=pair[1]||'';
+        const pair=String(game.CONFRONTO||'').split(/\s+[x×]\s+/i).map(x=>x.trim()),home=pair[0]||'',away=pair[1]||'';
         const homeSelected=teams.has(home),awaySelected=teams.has(away);
         if(homeSelected&&awaySelected)return lotSets[0].has(Number(game.id))||lotSets[1].has(Number(game.id));
         if(homeSelected)return lotSets[0].has(Number(game.id));
@@ -622,7 +622,7 @@ function fairPnl(j,market,stake=1,commission=.045){const f=fairOdd(j,market);con
             for(let off=0;off<base.length;off+=500){const part=base.slice(off,off+500);if(part.length)gameRows.push(...await get('jogos?id=in.('+part.join(',')+')&select=id,CONFRONTO&limit=500'));}
             const byId=new Map(gameRows.map(g=>[Number(g.id),g])),lotSets=lotResults.map(l=>new Set(l.ids));
             final=base.filter(id=>{
-              const pair=String(byId.get(Number(id))?.CONFRONTO||'').split(/\\s+[x×]\\s+/i).map(x=>x.trim()),home=pair[0]||'',away=pair[1]||'',homeSelected=teams.has(home),awaySelected=teams.has(away);
+              const pair=String(byId.get(Number(id))?.CONFRONTO||'').split(/\s+[x×]\s+/i).map(x=>x.trim()),home=pair[0]||'',away=pair[1]||'',homeSelected=teams.has(home),awaySelected=teams.has(away);
               if(homeSelected&&awaySelected)return lotSets[0].has(Number(id))||lotSets[1].has(Number(id));
               if(homeSelected)return lotSets[0].has(Number(id));
               if(awaySelected)return lotSets[1].has(Number(id));
