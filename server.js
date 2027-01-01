@@ -268,7 +268,8 @@ function fairPnl(j,market,stake=1,commission=.045){const f=fairOdd(j,market);con
       const championshipSeasons=[...new Map(data.filter(x=>x.CAMPEONATO&&x.TEMPORADA).map(x=>[String(x.CAMPEONATO).trim()+'|'+String(x.TEMPORADA).trim(),{campeonato:String(x.CAMPEONATO).trim(),season:String(x.TEMPORADA).trim(),label:seasonLabel(x.TEMPORADA)}])).values()];
       championshipSeasons.sort((a,b)=>a.campeonato.localeCompare(b.campeonato,'pt-BR')||String(b.label).localeCompare(String(a.label),'pt-BR'));
       return res.status(200).json({
-        championshipsAvailable:[...new Set(data.map(x=>x.CAMPEONATO).filter(Boolean))].sort(),\n        teamsAvailable:[...new Set(data.flatMap(x=>String(x.CONFRONTO||'').split(/\\s+[x×]\\s+/i).map(t=>t.trim()).filter(Boolean)))].sort((a,b)=>a.localeCompare(b,'pt-BR')),
+        championshipsAvailable:[...new Set(data.map(x=>x.CAMPEONATO).filter(Boolean))].sort(),
+        teamsAvailable:[...new Set(data.flatMap(x=>String(x.CONFRONTO||'').split(/\s+[x×]\s+/i).map(t=>t.trim()).filter(Boolean)))].sort((a,b)=>a.localeCompare(b,'pt-BR')),
         seasonsAvailable:[...new Set(data.map(x=>seasonLabel(x.TEMPORADA)).filter(Boolean))],
         championshipSeasons
       });
@@ -440,7 +441,8 @@ function fairPnl(j,market,stake=1,commission=.045){const f=fairOdd(j,market);con
       const conditions=Array.isArray(p.conditions)?p.conditions:[]; if(!conditions.length)return res.status(200).json({entries:0,curve:[],monthly:[]}); if(conditions.length>30)return res.status(400).json({error:'Máximo de 30 condições por filtro.'});
       const clean=conditions.map((x,i)=>({index:Number(x.index??i),metrica_id:Number(x.metrica_id),operador:String(x.operador||'>'),valor:x.valor===null||x.valor===undefined||x.valor===''?null:Number(x.valor),metrica_comparada_id:x.metrica_comparada_id?Number(x.metrica_comparada_id):null,contexto:String(x.contexto||'GERAL'),equipe:String(x.equipe||''),peso_stake:Number(x.peso_stake||0)}));
       if(clean.some(x=>!Number.isInteger(x.metrica_id)||x.metrica_id<=0||!['>','>=','<','<=','=','<>'].includes(x.operador)||(x.metrica_comparada_id===null&&!Number.isFinite(x.valor))))return res.status(400).json({error:'Há uma condição incompleta ou inválida.'});
-      const champs=Array.isArray(p.campeonatos)?p.campeonatos.filter(x=>typeof x==='string'&&x.trim()):[];\n      const exclusion=p.equipes_excluir&&typeof p.equipes_excluir==='object'?p.equipes_excluir:{};const excludedTeams=new Set((Array.isArray(exclusion.equipes)?exclusion.equipes:[]).map(x=>String(x).trim()).filter(Boolean));const teamMode=['AMBOS','CASA','VISITANTE'].includes(String(exclusion.modo||'AMBOS').toUpperCase())?String(exclusion.modo||'AMBOS').toUpperCase():'AMBOS';
+      const champs=Array.isArray(p.campeonatos)?p.campeonatos.filter(x=>typeof x==='string'&&x.trim()):[];
+      const exclusion=p.equipes_excluir&&typeof p.equipes_excluir==='object'?p.equipes_excluir:{};const excludedTeams=new Set((Array.isArray(exclusion.equipes)?exclusion.equipes:[]).map(x=>String(x).trim()).filter(Boolean));const teamMode=['AMBOS','CASA','VISITANTE'].includes(String(exclusion.modo||'AMBOS').toUpperCase())?String(exclusion.modo||'AMBOS').toUpperCase():'AMBOS';
       let ids=[];
       if(String(p.logica||'E').toUpperCase()==='OU'){
         const idsRaw=await post('rpc/jogos_condicoes_rascunho_ids_json',{p_condicoes:clean,p_logica:'OU',p_campeonatos:champs},'POST');
@@ -471,7 +473,8 @@ function fairPnl(j,market,stake=1,commission=.045){const f=fairOdd(j,market);con
         }
       }
       if(!ids.length)return res.status(200).json({entries:0,winrate:0,avgOdd:0,profit:0,roi:0,drawdown:0,avgFairOdd:0,fairProfit:0,fairRoi:0,curve:[],monthly:[],marketLabel:'',reference:p.referencia||'fair'});
-      if(excludedTeams.size&&ids.length){const teamRows=[];for(let off=0;off<ids.length;off+=500){const batch=ids.slice(off,off+500);teamRows.push(...await get('jogos?id=in.('+batch.join(',')+')&select=id,CONFRONTO&limit=500'));}const excludedIds=new Set(teamRows.filter(g=>{const pair=String(g.CONFRONTO||'').split(/\\s+[x×]\\s+/i).map(t=>t.trim());const home=pair[0]||'',away=pair[1]||'';return (teamMode!=='VISITANTE'&&excludedTeams.has(home))||(teamMode!=='CASA'&&excludedTeams.has(away));}).map(g=>Number(g.id)));ids=ids.filter(id=>!excludedIds.has(Number(id)));}\n      const market=String(p.mercado||'OVER_2_5'), ref=String(p.referencia||'fair'), stake=Math.max(.01,Math.min(100000,Number(p.stake)||1));
+      if(excludedTeams.size&&ids.length){const teamRows=[];for(let off=0;off<ids.length;off+=500){const batch=ids.slice(off,off+500);teamRows.push(...await get('jogos?id=in.('+batch.join(',')+')&select=id,CONFRONTO&limit=500'));}const excludedIds=new Set(teamRows.filter(g=>{const pair=String(g.CONFRONTO||'').split(/\s+[x×]\s+/i).map(t=>t.trim());const home=pair[0]||'',away=pair[1]||'';return (teamMode!=='VISITANTE'&&excludedTeams.has(home))||(teamMode!=='CASA'&&excludedTeams.has(away));}).map(g=>Number(g.id)));ids=ids.filter(id=>!excludedIds.has(Number(id)));}
+      const market=String(p.mercado||'OVER_2_5'), ref=String(p.referencia||'fair'), stake=Math.max(.01,Math.min(100000,Number(p.stake)||1));
       const allowed=['1X2_CASA','1X2_EMPATE','1X2_VISITANTE','DC_1X','DC_12','DC_X2','DNB_CASA','DNB_VISITANTE','BTTS_SIM','BTTS_NAO','OVER_0_5','UNDER_0_5','OVER_1_5','UNDER_1_5','OVER_2_5','UNDER_2_5','OVER_3_5','UNDER_3_5']; if(!allowed.includes(market))return res.status(400).json({error:'Mercado inválido.'});
       const oddsFields=[...new Set([marketMap[market].odd,fairOddMap[market],...(FAIR_GROUPS[market]||[]),'GOLS_CASA_FT','GOLS_VISITANTE_FT'].filter(Boolean))];
       const rows=[]; for(let off=0;off<ids.length;off+=100){const batch=ids.slice(off,off+100);const part=await get('jogos?id=in.('+batch.join(',')+')&select=id,DATA,CAMPEONATO,CONFRONTO,'+oddsFields.join(',')+'&order=DATA.asc,id.asc&limit=100');rows.push(...part)}
