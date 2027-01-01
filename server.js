@@ -53,6 +53,30 @@ function fairPnl(j,market,stake=1,commission=.045){const f=fairOdd(j,market);con
       }
       return out.slice(0,maxRows);
     };
+    // Busca as páginas em pequenos lotes paralelos. A lista de opções usa
+    // apenas três colunas, mas pode conter dezenas de milhares de jogos;
+    // a paginação sequencial deixava a tela presa em "Conectando..." por muito tempo.
+    const getAllParallel = async (path, pageSize=1000, maxRows=50000) => {
+      const clean=String(path).replace(/([?&])limit=\\d+/i,'$1').replace(/[?&]$/,'');
+      const out=[];
+      for(let baseOffset=0;out.length<maxRows;baseOffset+=pageSize*5){
+        const offsets=Array.from({length:5},(_,i)=>baseOffset+i*pageSize)
+          .filter(offset=>offset<maxRows);
+        const pages=await Promise.all(offsets.map(offset=>{
+          const sep=clean.includes('?')?'&':'?';
+          return get(`${clean}${sep}limit=${pageSize}&offset=${offset}`);
+        }));
+        let finished=false;
+        for(const page of pages){
+          if(!Array.isArray(page)||!page.length){finished=true;break;}
+          out.push(...page);
+          if(page.length<pageSize){finished=true;break;}
+          if(out.length>=maxRows)break;
+        }
+        if(finished)break;
+      }
+      return out.slice(0,maxRows);
+    };
     const post = async (path, body, method='POST', select=null) => {
       const finalPath=select ? `${path}${path.includes('?')?'&':'?'}select=${encodeURIComponent(select)}` : path;
       const isInsert = method === 'POST' && !path.startsWith('rpc/');
@@ -264,7 +288,7 @@ function fairPnl(j,market,stake=1,commission=.045){const f=fairOdd(j,market);con
       return res.status(200).json({ok:true,season,deleted,found});
     }
     if(action==='options'){
-      const data=await getAll('jogos?select=%22CAMPEONATO%22,%22TEMPORADA%22,%22CONFRONTO%22',1000,50000);
+      const data=await getAllParallel('jogos?select=%22CAMPEONATO%22,%22TEMPORADA%22,%22CONFRONTO%22',1000,50000);
       const championshipSeasons=[...new Map(data.filter(x=>x.CAMPEONATO&&x.TEMPORADA).map(x=>[String(x.CAMPEONATO).trim()+'|'+String(x.TEMPORADA).trim(),{campeonato:String(x.CAMPEONATO).trim(),season:String(x.TEMPORADA).trim(),label:seasonLabel(x.TEMPORADA)}])).values()];
       championshipSeasons.sort((a,b)=>a.campeonato.localeCompare(b.campeonato,'pt-BR')||String(b.label).localeCompare(String(a.label),'pt-BR'));
       return res.status(200).json({
