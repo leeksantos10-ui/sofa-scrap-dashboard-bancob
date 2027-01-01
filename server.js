@@ -630,7 +630,7 @@ function fairPnl(j,market,stake=1,commission=.045){const f=fairOdd(j,market);con
     if(action==='update_filter'){
       const id=Number(p.id||0); const body=JSON.parse(p.payload||'{}');
       if(!Number.isInteger(id)||id<=0) return res.status(400).json({error:'ID do filtro inválido.'});
-      const current=await get(`filtros?id=eq.${id}&select=id,nome,ativo,campeonatos&limit=1`);
+      const current=await get(`filtros?id=eq.${id}&select=id,nome,ativo,campeonatos,equipes_excluir&limit=1`);
       if(!current[0]) return res.status(404).json({error:'Filtro não encontrado.'});
       const nome=String(body.nome||'Novo filtro').trim();
       const dup=await get(`filtros?nome=eq.${encodeURIComponent(nome)}&id=neq.${id}&select=id&limit=1`);
@@ -913,7 +913,7 @@ if(action==='inspect_import' && req.method==='POST'){
           // O recorte de campeonatos do Backtest é definido pela própria configuração
           // executada. Não intersectar com a lista antiga do filtro salvo: isso pode
           // zerar o histórico quando o usuário seleciona outros campeonatos no Backtest.
-          const chosen=Array.isArray(cfg.campeonatos)?cfg.campeonatos.filter(Boolean):[];if(chosen.length){const allowedChosen=new Set(chosen.map(String));games=games.filter(j=>allowedChosen.has(String(j.CAMPEONATO||'')));}
+          const chosen=Array.isArray(cfg.campeonatos)?cfg.campeonatos.filter(Boolean):[];if(chosen.length){const allowedChosen=new Set(chosen.map(String));games=games.filter(j=>allowedChosen.has(String(j.CAMPEONATO||'')));}const teamExclusion=filterCheck[0].equipes_excluir||{};const excludedTeamSet=new Set((Array.isArray(teamExclusion.equipes)?teamExclusion.equipes:[]).map(String));const teamMode=String(teamExclusion.modo||'AMBOS').toUpperCase();if(excludedTeamSet.size)games=games.filter(j=>{const pair=String(j.CONFRONTO||'').split(/\s+[x×]\s+/i).map(t=>t.trim());return !((teamMode!=='VISITANTE'&&excludedTeamSet.has(pair[0]||''))||(teamMode!=='CASA'&&excludedTeamSet.has(pair[1]||'')));});
           const eligible=games.filter(j=>{
             const g=num(j.GOLS_CASA_FT),h=num(j.GOLS_VISITANTE_FT),odd=num(j[oddColumn]);
             if(g===null||h===null||odd===null||odd<=1)return false;
