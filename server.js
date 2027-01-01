@@ -560,8 +560,6 @@ function fairPnl(j,market,stake=1,commission=.045){const f=fairOdd(j,market);con
         const logic=String(p.logica||'E').toUpperCase()==='OU'?'OU':'E',sets=lotResults.map(l=>new Set(l.ids)),final=logic==='OU'?[...new Set(lotResults.flatMap(l=>l.ids))]:(lotResults[0]?.ids||[]).filter(id=>sets.every(s=>s.has(id)));return res.status(200).json({total,combined:final.length,combined_percentage:total?Number((final.length*100/total).toFixed(2)):0,conditions:conditionResults,lots:lotResults.map(({ids,...l})=>l),filtered_ids:final});
       }
       const conditions=Array.isArray(p.conditions)?p.conditions:[];
-
-      const conditions=Array.isArray(p.conditions)?p.conditions:[];
       if(!conditions.length) return res.status(200).json({total:0,combined:0,combined_percentage:0,conditions:[]});
       if(conditions.length>30) return res.status(400).json({error:'Máximo de 30 condições por filtro.'});
       const clean=conditions.map((x,i)=>({index:Number(x.index??i),metrica_id:Number(x.metrica_id),operador:String(x.operador||'>'),valor:x.valor===null||x.valor===undefined||x.valor===''?null:Number(x.valor),metrica_comparada_id:x.metrica_comparada_id?Number(x.metrica_comparada_id):null,contexto:String(x.contexto||'GERAL'),equipe:String(x.equipe||'')}));
