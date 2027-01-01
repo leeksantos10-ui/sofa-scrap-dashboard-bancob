@@ -812,7 +812,7 @@ function fairPnl(j,market,stake=1,commission=.045){const f=fairOdd(j,market);con
       const mercado=cfg.mercado||'OVER_2_5',mc=marketMap[mercado],pnlRef=String(p.pnl_ref||'365').toUpperCase()==='JUSTA'?'JUSTA':'365',oddColumn=pnlRef==='JUSTA'?fairOddMap[mercado]:mc?.odd; if(!mc) return res.status(400).json({error:'Mercado não suportado nesta versão.'});
       if(cfg.filtro_id){
         try{
-          const filterCheck=await get(`filtros?id=eq.${Number(cfg.filtro_id)}&select=id,nome,ativo,campeonatos&limit=1`);
+          const filterCheck=await get(`filtros?id=eq.${Number(cfg.filtro_id)}&select=id,nome,ativo,campeonatos,equipes_excluir,equipes_incluir&limit=1`);
           if(!filterCheck[0]) return res.status(400).json({error:'O filtro selecionado não existe mais no Banco B.',filtro_id:cfg.filtro_id});
           if(filterCheck[0].ativo===false) return res.status(400).json({error:'O filtro selecionado está inativo.',filtro_id:cfg.filtro_id});
           // Executa o filtro diretamente por jogo. Isso evita depender da função consolidada
